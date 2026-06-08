@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Document Search Engine MVP</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Document RAG Search Engine</h1>
+        <p class="subtitle">Upload a PDF, convert it to embeddings in RAM, and ask questions.</p>
+
+        <div class="card">
+            <h3>Step 1: Upload & Index Document</h3>
+            <form id="uploadForm">
+                <div class="file-input-wrapper">
+                    <input type="file" name="pdfFile" accept=".pdf" id="pdfFile" required>
+                </div>
+                <button type="submit" id="uploadBtn">Process & Index to RAM</button>
+            </form>
+            <div id="uploadStatus" class="status-message"></div>
+        </div>
+
+        <div class="card">
+            <h3>Step 2: Ask the LLM</h3>
+            <form id="askForm">
+                <input type="text" id="queryInput" placeholder="Ask something about the uploaded document..." required disabled>
+                <button type="submit" id="askBtn" disabled>Query System</button>
+            </form>
+            
+            <div class="response-box">
+                <h4>AI Response:</h4>
+                <div id="answerOutput" class="answer-placeholder">Upload a document first to unlock querying...</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

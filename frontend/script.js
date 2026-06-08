@@ -1,6 +1,6 @@
 // main.js - Pure Logic
 
-const BACKEND_URL = 'http://localhost:3000/api';
+const BACKEND_URL = 'http://127.0.0.1:3000/api';
 
 // 1. Grab all the HTML elements we need to control
 const uploadForm = document.getElementById('uploadForm');
@@ -29,7 +29,8 @@ uploadForm.addEventListener('submit', async (e) => {
     try {
         const response = await fetch(`${BACKEND_URL}/upload`, {
             method: 'POST',
-            body: formData
+            body: formData,
+            credentials: "include",
         });
 
         const data = await response.json();
@@ -68,7 +69,8 @@ askForm.addEventListener('submit', async (e) => {
         const response = await fetch(`${BACKEND_URL}/query`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: query })
+            body: JSON.stringify({ query: query }),
+            credentials: "include",
         });
 
         const data = await response.json();

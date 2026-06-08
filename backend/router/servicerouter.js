@@ -56,7 +56,11 @@ router.post("/query", async (req, res) => {
     const { query } = req.body;
     if (!query) return res.status(400).send("Query is required");
 
-    const answer = await searchAndGenerateAnswer(query);
+    const sessionID=req.sessionID;
+
+    console.log(sessionID)
+
+    const answer = await searchAndGenerateAnswer(query,sessionID);
 
     res.status(200).json({ answer });
   } catch (error) {

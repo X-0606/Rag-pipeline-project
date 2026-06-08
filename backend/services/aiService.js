@@ -1,22 +1,11 @@
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import 'dotenv/config';
+import pgvector from 'pgvector';
 
 // Use the SAME Serverless Inference API base for both calls
 const EMBED_URL = "https://router.huggingface.co/hf-inference/models/sentence-transformers/all-MiniLM-L6-v2/pipeline/feature-extraction";
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 import pool from "../db/db.js";
-
-const memoryDB = [];
-
-function cosine(a, b) {
-  let dot = 0, normA = 0, normB = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
-}
 
 
 
@@ -26,6 +15,8 @@ export async function processAndStoreText(rawText,sessionId) {
     chunkSize: 512,
     chunkOverlap: 100,
   });
+
+  console.log(sessionId);
 
   const docs = await splitter.createDocuments([rawText]);
   const chunks = docs.map(d => d.pageContent);
@@ -49,34 +40,37 @@ export async function processAndStoreText(rawText,sessionId) {
 
   const embeddings = await res.json();
 
+  console.log(embeddings[0].length);
+
+
+
  // fetch
 
   if (!Array.isArray(embeddings) || embeddings.length !== chunks.length) {
     throw new Error(`Unexpected embedding response shape: ${JSON.stringify(embeddings).slice(0, 200)}`);
   }
 
-  try{
-    const result = await pool.query(`INSERT INTO document_chunks (session_id,text_chunk,embedding) VALUES ($1,$2,$3) RETURNING *`,
-      [sessionId,chunks[0],pgvector.toSql(embeddings[0])]
-    );
-
-  }
-  catch(err){
-      res.status(500).json({ error: err.message });
-  }
+  await storeInVectorDb(chunks,embeddings,sessionId);
 
 
-
-  for (let i = 0; i < chunks.length; i++) {
-    memoryDB.push({
-      real_text: chunks[i],
-      embedding: embeddings[i],
-    });
-  }
 }
 
+async function storeInVectorDb(chunks,embeddings,sessionId) {
+
+  try{
+    for(let i=0;i<chunks.length;i++){
+    const result = await pool.query(`INSERT INTO document_chunks (session_id,text_chunk,embedding) VALUES ($1,$2,$3) RETURNING *`,
+      [sessionId,chunks[i],pgvector.toSql(embeddings[i])]);
+    }
+  }
+  catch(err){
+      throw new Error(`Database insertion failed:${err.message}`);
+  }
+
+  }
+
 // --- PHASE 2: SEARCH ---
-export async function searchAndGenerateAnswer(userQuery) {
+export async function searchAndGenerateAnswer(userQuery,sessionID) {
   const res = await fetch(EMBED_URL, {
     method: "POST",
     headers: {
@@ -94,26 +88,20 @@ export async function searchAndGenerateAnswer(userQuery) {
   const json = await res.json();
   const userEmbedding = json[0];
 
-  const scores = memoryDB.map((item, index) => ({
-    index,
-    score: cosine(item.embedding, userEmbedding),
-  }));
+  const top5Chunks=await pool.query(`SELECT text_chunk,embedding from document_chunks
+    where session_id= $1
+    order by embedding <=> $2
+    limit 5`,[sessionID,pgvector.toSql(userEmbedding)]);
 
-  scores.sort((a, b) => b.score - a.score);
-  const top3 = scores.slice(0, 8);
+    console.log(top5Chunks);
 
-   for(let i=0;i<top3.length;i++){
-    console.log(memoryDB[top3[i].index].real_text);
-   }
-
-  return finalLLMans(top3, userQuery);
+  return finalLLMans(top5Chunks.rows, userQuery);
 }
 
 // --- PHASE 3: GENERATION ---
 export async function finalLLMans(topChunks, userQuery) {
-  const context = topChunks
-    .map(c => memoryDB[c.index].real_text)
-    .join("\n\n---\n\n");
+
+const context = topChunks.map(chunk=>chunk.text_chunk).join("\n\n");
 
   const res = await fetch(GROQ_URL, {
     method: "POST",

@@ -4,6 +4,8 @@ import { extractTextFromBuffer } from "../services/pdfService.js";
 
 import { processAndStoreText, searchAndGenerateAnswer } from "../services/aiService.js";
 
+import { extendDocumentSession, hasActiveDocumentSession } from "../db/sessionStore.js";
+
 import { Router } from 'express';
 
 const router = Router();
@@ -29,17 +31,13 @@ router.post("/upload",upload.single("pdfFile"),async (req,res)=>{
 
      const sessionId= req.sessionID
 
-     console.log("reached here");
 
     const pdfrawText = await extractTextFromBuffer(file.buffer);
-
-    console.log("completed text extract");
-
     
 
     await processAndStoreText(pdfrawText,sessionId);
-
-      console.log("completed process and store");
+    req.session.hasDocument = true;
+    await extendDocumentSession(sessionId);
 
      res.status(200).json({ message: "PDF successfully indexed into RAM!" });
 
@@ -50,6 +48,20 @@ router.post("/upload",upload.single("pdfFile"),async (req,res)=>{
        }
 })
 
+router.get("/status", async (req, res) => {
+  try {
+    if (!req.session.hasDocument || !(await hasActiveDocumentSession(req.sessionID))) {
+      return res.status(200).json({ hasDocument: false });
+    }
+
+    await extendDocumentSession(req.sessionID);
+    res.status(200).json({ hasDocument: true });
+  } catch (error) {
+    console.error("Status error:", error.message);
+    res.status(500).json({ error: "Internal server error: " + error.message });
+  }
+});
+
 
 router.post("/query", async (req, res) => {
   try {
@@ -57,6 +69,12 @@ router.post("/query", async (req, res) => {
     if (!query) return res.status(400).send("Query is required");
 
     const sessionID=req.sessionID;
+
+    if (!(await hasActiveDocumentSession(sessionID))) {
+      return res.status(400).json({ error: "Upload a PDF before asking questions." });
+    }
+
+    await extendDocumentSession(sessionID);
 
     console.log(sessionID)
 
@@ -70,4 +88,3 @@ router.post("/query", async (req, res) => {
 });
 
 export default router
-

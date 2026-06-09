@@ -42,8 +42,6 @@ export async function processAndStoreText(rawText,sessionId) {
 
   console.log(embeddings[0].length);
 
-
-
  // fetch
 
   if (!Array.isArray(embeddings) || embeddings.length !== chunks.length) {
@@ -59,7 +57,7 @@ async function storeInVectorDb(chunks,embeddings,sessionId) {
 
   try{
     for(let i=0;i<chunks.length;i++){
-    const result = await pool.query(`INSERT INTO document_chunks (session_id,text_chunk,embedding) VALUES ($1,$2,$3) RETURNING *`,
+    const result = await pool.query(`INSERT INTO document_chunks (session_id,text_chunk,embedding,expires_at) VALUES ($1,$2,$3,now() + interval '1 day') RETURNING *`,
       [sessionId,chunks[i],pgvector.toSql(embeddings[i])]);
     }
   }
@@ -110,7 +108,7 @@ const context = topChunks.map(chunk=>chunk.text_chunk).join("\n\n");
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "llama-3.3-70b-versatile",   // free, fast, reliable
+      model: "llama-3.3-70b-versatile",
       messages: [
         {
           role: "system",

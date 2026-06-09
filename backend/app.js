@@ -6,7 +6,11 @@ import router from "./router/servicerouter.js";
 
 import session from 'express-session'
 
+import { PgSessionStore, SESSION_MAX_AGE_MS, cleanupExpiredSessionData, setupSessionStorage } from "./db/sessionStore.js";
+
 const app = express();
+
+await setupSessionStorage();
 
 app.use(express.json());
 
@@ -19,15 +23,19 @@ app.use(cors(
 
 app.use(session({
   secret: "your-secret",
+  store: new PgSessionStore(),
   resave: false,
-  saveUninitialized: true,
+  saveUninitialized: false,
+  rolling: true,
   cookie: { 
     secure: false,
     sameSite: "lax",
     httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 
+    maxAge: SESSION_MAX_AGE_MS
   }
 }));
+
+setInterval(cleanupExpiredSessionData, 1000 * 60 * 60).unref();
 
 app.use("/api", router);
 

@@ -12,6 +12,33 @@ const queryInput = document.getElementById('queryInput');
 const askBtn = document.getElementById('askBtn');
 const answerOutput = document.getElementById('answerOutput');
 
+function unlockQueryState(message = "PDF already indexed for this session.") {
+    uploadStatus.textContent = message;
+    uploadStatus.className = "status-message success";
+    uploadBtn.disabled = false;
+    queryInput.disabled = false;
+    askBtn.disabled = false;
+    answerOutput.textContent = "You can ask questions";
+    answerOutput.className = "";
+}
+
+async function restoreSessionState() {
+    try {
+        const response = await fetch(`${BACKEND_URL}/status`, {
+            credentials: "include",
+        });
+
+        const data = await response.json();
+        if (response.ok && data.hasDocument) {
+            unlockQueryState();
+        }
+    } catch (error) {
+        console.error("Could not restore session state:", error.message);
+    }
+}
+
+restoreSessionState();
+
 // 2. Handle the PDF Upload Route
 uploadForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -22,7 +49,7 @@ uploadForm.addEventListener('submit', async (e) => {
     const formData = new FormData();
     formData.append('pdfFile', fileInput.files[0]);
 
-    uploadStatus.textContent = "Extracting text and calculating embeddings... Please wait.";
+    uploadStatus.textContent = "Extracting text and calculating embeddings";
     uploadStatus.className = "status-message processing";
     uploadBtn.disabled = true;
 
@@ -36,19 +63,12 @@ uploadForm.addEventListener('submit', async (e) => {
         const data = await response.json();
 
         if (response.ok) {
-            uploadStatus.textContent = "✅ " + data.message;
-            uploadStatus.className = "status-message success";
-            
-            // Unlock the query input now that text is stored in RAM
-            queryInput.disabled = false;
-            askBtn.disabled = false;
-            answerOutput.textContent = "Awaiting your question...";
-            answerOutput.className = "";
+            unlockQueryState(data.message);
         } else {
             throw new Error(data.message || "Upload failed");
         }
     } catch (error) {
-        uploadStatus.textContent = "❌ Error: " + error.message;
+        uploadStatus.textContent = "Error: " + error.message;
         uploadStatus.className = "status-message error";
         uploadBtn.disabled = false;
     }
@@ -82,7 +102,7 @@ askForm.addEventListener('submit', async (e) => {
             throw new Error(data.error || "Failed to fetch answer");
         }
     } catch (error) {
-        answerOutput.textContent = "❌ Error: " + error.message;
+        answerOutput.textContent = "Error: " + error.message;
         answerOutput.className = "error-text";
     } finally {
         askBtn.disabled = false;

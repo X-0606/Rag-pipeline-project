@@ -9,22 +9,23 @@ services:
     environment:
       - DB_HOST=postgresdb
     ports:
-      - "5000:5000"
+      - "3000:3000"
     depends_on:
-      - postgresdb
+      postgresdb:
+        condition: service_healthy
   
   client:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      dockerfile: DockerFile
     container_name: Ragfrontend
     ports:
-      - "3000:3000"
+      - "5501:80"
     depends_on:
       - server
   
   postgresdb:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: Ragdb
 
     env_file:
@@ -34,15 +35,18 @@ services:
       - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_DB=${DB_DATABASE}
     volumes:
-      - ./backend/seed.sql:/docker-entrypoint-initdb.d/seed.sql # this is bind mount
+      - ./backend/db/seed.sql:/docker-entrypoint-initdb.d/seed.sql # this is bind mount
       - mydbdata:/var/lib/postgresql/data # this is named volume for storing the real db data in our host machine also
     ports:
-      - "5432:5432"
+      - "5400:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_DATABASE}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
-  mydbdata
+  mydbdata:
   
-
-
 
 

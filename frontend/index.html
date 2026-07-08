@@ -3,38 +3,80 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Document Search Engine MVP</title>
+    <title>AI Document Search Engine</title>
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
 </head>
 <body>
-    <div class="container">
-        <h1>Document RAG Search Engine</h1>
-        <p class="subtitle">Upload a PDF, convert it to embeddings in RAM, and ask questions.</p>
-
-        <div class="card">
-            <h3>Step 1: Upload & Index Document</h3>
-            <form id="uploadForm">
-                <div class="file-input-wrapper">
-                    <input type="file" name="pdfFile" accept=".pdf" id="pdfFile" required>
+    <main class="app-shell">
+        <section id="authView" class="auth-view">
+            <div class="auth-panel">
+                <div class="brand-block">
+                    <h1>Document RAG Search</h1>
+                    <p>Sign in to upload PDFs and ask questions against your own document library.</p>
                 </div>
-                <button type="submit" id="uploadBtn">Process & Index to RAM</button>
-            </form>
-            <div id="uploadStatus" class="status-message"></div>
-        </div>
 
-        <div class="card">
-            <h3>Step 2: Ask the LLM</h3>
-            <form id="askForm">
-                <input type="text" id="queryInput" placeholder="Ask something about the uploaded document..." required disabled>
-                <button type="submit" id="askBtn" disabled>Query System</button>
-            </form>
-            
-            <div class="response-box">
-                <h4>AI Response:</h4>
-                <div id="answerOutput" class="answer-placeholder">Upload a document first to unlock querying...</div>
+                <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+                    <button id="showLoginBtn" class="tab-btn active" type="button">Login</button>
+                    <button id="showRegisterBtn" class="tab-btn" type="button">Register</button>
+                </div>
+
+                <form id="authForm" class="stack-form">
+                    <input id="usernameInput" type="text" placeholder="Username" autocomplete="name" hidden>
+                    <input id="emailInput" type="email" placeholder="Email" autocomplete="email" required>
+                    <input id="passwordInput" type="password" placeholder="Password" autocomplete="current-password" required>
+                    <button id="authSubmitBtn" type="submit">Login</button>
+                </form>
+                <div id="authStatus" class="status-message"></div>
             </div>
-        </div>
-    </div>
+        </section>
+
+        <section id="appView" class="workspace hidden">
+            <header class="topbar">
+                <div>
+                    <h1>Document RAG Search</h1>
+                    <p id="userLabel">Ready</p>
+                </div>
+                <button id="logoutBtn" class="secondary-btn" type="button">Logout</button>
+            </header>
+
+            <div class="workspace-grid">
+                <aside class="sidebar">
+                    <section class="panel">
+                        <h2>Upload PDF</h2>
+                        <form id="uploadForm" class="stack-form">
+                            <input type="file" name="pdfFile" accept=".pdf" id="pdfFile" required>
+                            <button type="submit" id="uploadBtn">Upload & Index</button>
+                        </form>
+                        <div id="uploadStatus" class="status-message"></div>
+                    </section>
+
+                    <section class="panel documents-panel">
+                        <div class="section-heading">
+                            <h2>Your Documents</h2>
+                            <button id="refreshDocsBtn" class="icon-btn" type="button" aria-label="Refresh documents">Refresh</button>
+                        </div>
+                        <div id="documentsList" class="documents-list"></div>
+                    </section>
+                </aside>
+
+                <section class="chat-panel">
+                    <div class="chat-header">
+                        <div>
+                            <h2 id="activeDocumentTitle">Select a document</h2>
+                            <p id="activeDocumentMeta">Choose a PDF from your document list to start asking questions.</p>
+                        </div>
+                    </div>
+
+                    <div id="answerOutput" class="answer-box answer-placeholder">No document selected.</div>
+
+                    <form id="askForm" class="ask-form">
+                        <input type="text" id="queryInput" placeholder="Ask something about the selected document..." required disabled>
+                        <button type="submit" id="askBtn" disabled>Ask</button>
+                    </form>
+                </section>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

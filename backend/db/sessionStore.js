@@ -23,34 +23,7 @@ export async function setupSessionStorage() {
 }
 
 export async function cleanupExpiredSessionData() {
-  await pool.query("DELETE FROM document_chunks WHERE expires_at <= now()");
   await pool.query(`DELETE FROM ${SESSION_TABLE} WHERE expires <= now()`);
-}
-
-export async function extendDocumentSession(sessionId) {
-  await pool.query(
-    `
-      UPDATE document_chunks
-      SET expires_at = now() + ($2::int * interval '1 millisecond')
-      WHERE session_id = $1
-    `,
-    [sessionId, SESSION_MAX_AGE_MS]
-  );
-}
-
-export async function hasActiveDocumentSession(sessionId) {
-  const result = await pool.query(
-    `
-      SELECT EXISTS (
-        SELECT 1
-        FROM document_chunks
-        WHERE session_id = $1 AND expires_at > now()
-      ) AS has_document
-    `,
-    [sessionId]
-  );
-
-  return result.rows[0]?.has_document === true;
 }
 
 export class PgSessionStore extends session.Store {
@@ -92,7 +65,6 @@ export class PgSessionStore extends session.Store {
   async destroy(sid, callback) {
     try {
       await pool.query(`DELETE FROM ${SESSION_TABLE} WHERE sid = $1`, [sid]);
-      await pool.query("DELETE FROM document_chunks WHERE session_id = $1", [sid]);
       callback(null);
     } catch (error) {
       callback(error);

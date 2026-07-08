@@ -1,0 +1,48 @@
+services:
+  server:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: Ragbackend
+    env_file:
+      - ./.env
+    environment:
+      - DB_HOST=postgresdb
+    ports:
+      - "5000:5000"
+    depends_on:
+      - postgresdb
+  
+  client:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: Ragfrontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - server
+  
+  postgresdb:
+    image: postgres:16-alpine
+    container_name: Ragdb
+
+    env_file:
+      - ./.env
+    environment:
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=${DB_DATABASE}
+    volumes:
+      - ./backend/seed.sql:/docker-entrypoint-initdb.d/seed.sql # this is bind mount
+      - mydbdata:/var/lib/postgresql/data # this is named volume for storing the real db data in our host machine also
+    ports:
+      - "5432:5432"
+
+volumes:
+  mydbdata
+  
+
+
+
+

@@ -3,6 +3,7 @@ import express from "express"
 import cors from "cors"
 
 import router from "./router/servicerouter.js";
+import userRouter from "./router/userLogin.js";
 
 import session from 'express-session'
 
@@ -16,7 +17,7 @@ app.use(express.json());
 
 app.use(cors(
     {
-        origin:"http://127.0.0.1:5500",
+        origin:"http://127.0.0.1:5501",
         credentials:true
     }
 ));
@@ -37,6 +38,7 @@ app.use(session({
 
 setInterval(cleanupExpiredSessionData, 1000 * 60 * 60).unref();
 
+app.use("/api", userRouter);
 app.use("/api", router);
 
 app.listen(3000,(req,res)=>{
